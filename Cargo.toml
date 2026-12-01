@@ -19,8 +19,9 @@ fast-stage-timing = []
 num-complex = "=0.4.6"
 
 # Preserve the release-codegen shape used for standalone extraction/builds.
-# Cargo ignores member-local profiles when this crate is built from the Tonepoet
-# workspace; the workspace root supplies the equivalent package-specific
-# override for integrated builds. This is not the LLVM-21 loop-vectorizer
-# workaround: the operator still needs the documented vectorizer-disable flag
-# for the known compiler fault.
+# Cargo ignores member-local profiles when this crate is built as a member of
+# a workspace; the workspace root must then supply the equivalent
+# package-specific override. This profile is not a loop-vectorizer workaround.
+# The LLVM 21.1 vectorizer fault predates the Rust 1.95 toolchain; with the
+# pinned Rust 1.99.1, qualification passes both with and without the
+# vectorizer-disable flag (see README.md).

@@ -52,7 +52,7 @@ def outward_sum(values: np.ndarray) -> float:
 
 
 def load_hq_generator():
-    spec = importlib.util.spec_from_file_location("tonepoet_generate_hq1024", GENERATOR_SOURCE)
+    spec = importlib.util.spec_from_file_location("generate_hq1024_module", GENERATOR_SOURCE)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot import {GENERATOR_SOURCE}")
     module = importlib.util.module_from_spec(spec)
@@ -108,7 +108,7 @@ def derive() -> dict[str, object]:
     a4 = max(float(node_a[2]), float(node_a[3]))
     b4 = max(float(node_b[2]), float(node_b[3]))
     return {
-        "schema": "tonepoet-fast066-metadata-v2",
+        "schema": "true-peak-fast066-metadata-v2",
         "algorithm_revision": "Fast066V2",
         "coefficient_source_sha256": hashlib.sha256(source_bytes).hexdigest(),
         "midpoint_phase": MIDPOINT_PHASE,

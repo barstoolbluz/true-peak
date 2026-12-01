@@ -5,7 +5,8 @@ This is offline authoring/qualification tooling only. Cargo and the runtime do
 not execute it. The generated binary64 tables define the HQ1024V1
 reconstruction identity used by the Rust scanner.
 
-The construction follows docs/tonepoet_true_peak_reference9_fast90_design.md:
+The construction follows the Reference9/Fast90 design (the design document is
+not part of this repository):
 * 1536-tap Kaiser(beta=14) symmetric half-sample first phase, DC normalized;
 * 24- and 12-coefficient Type-II Remez half-delay stages over 0..0.5 and
   0..0.25 normalized Nyquist respectively, DC normalized;

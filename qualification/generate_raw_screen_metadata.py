@@ -154,7 +154,7 @@ def derive(source: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--crate', type=Path, required=True, help='Path to crates/tonepoet-true-peak')
+    parser.add_argument('--crate', type=Path, required=True, help='Path to the true-peak crate root')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     result = derive(args.crate / 'src' / 'hq1024_coefficients.rs')

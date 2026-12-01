@@ -311,7 +311,7 @@ def main() -> int:
     r3_products = 2001 + 49 * 2 + 25 * 4 + 17 * 8
     r4_products = 192 + 49 * 2 + 25 * 4 + 17 * 8 + 13 * 16 + 9 * 32
     report = {
-        "schema": "tonepoet-headroom64-design-qualification-v1",
+        "schema": "true-peak-headroom64-design-qualification-v1",
         "architecture": {
             "oversample_factor": OVERSAMPLE,
             "first_stage": "384-tap Type-II equiripple half-sample fractional delay; exact integer phase; symmetric 192-product execution",

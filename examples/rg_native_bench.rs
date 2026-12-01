@@ -1,7 +1,7 @@
 //! Read-only, bounded-memory benchmark of the EXACT native production CUE
 //! ReplayGain meter configuration (NativeEbu2023 IntegratedOnly + reporting
 //! peak). Uses the same block size (16_384 frames) and PCM conversion as
-//! observe_cue_mirror. Does not invoke TonePoet or modify any audio artifact.
+//! observe_cue_mirror. Does not modify any audio artifact.
 //!
 //! cargo run -p true-peak --release --example rg_native_bench -- \
 //!     INPUT.raw 44100 2 s32le both 3
@@ -139,7 +139,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Integers are emitted as exact JSON integers, never floats. The
         // subprocess's own process CPU can be sampled by run_host.py.
         println!(
-            "{{\"schema\":\"tonepoet.rg_native_bench.v1\",\"round\":{},\"mode\":\"{}\",\"encoding\":\"{}\",\"sample_rate_hz\":{},\"channels\":{},\"frames\":{},\"input_bytes\":{},\"wall_ns\":{},\"read_ns\":{},\"decode_ns\":{},\"loudness_ns\":{},\"peak_ns\":{},\"lufs_bits\":{},\"peak_linear_bits\":{}}}",
+            "{{\"schema\":\"true-peak.rg_native_bench.v1\",\"round\":{},\"mode\":\"{}\",\"encoding\":\"{}\",\"sample_rate_hz\":{},\"channels\":{},\"frames\":{},\"input_bytes\":{},\"wall_ns\":{},\"read_ns\":{},\"decode_ns\":{},\"loudness_ns\":{},\"peak_ns\":{},\"lufs_bits\":{},\"peak_linear_bits\":{}}}",
             round, mode, args[4], sample_rate, channels, frames, before.len(),
             total_ns, read_ns, decode_ns, loudness_ns, peak_ns, lufs_bits, peak_bits,
         );

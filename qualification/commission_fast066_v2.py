@@ -100,6 +100,8 @@ def finalize_source_provenance(
 
 
 def find_crate_root(root: Path) -> Path:
+    # The V1 archive is an external, SHA-256-pinned artifact. The path below is
+    # that archive's internal layout, not the name of this crate.
     direct = root / "crates" / "tonepoet-true-peak" / "Cargo.toml"
     if direct.is_file():
         return direct.parent
@@ -625,7 +627,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         records: list[dict[str, Any]] = []
 
         manifest: dict[str, Any] = {
-            "schema": "tonepoet.fast066.commissioning.v2",
+            "schema": "true-peak.fast066.commissioning.v2",
             "target_seconds_per_programme_minute": FAST_TARGET_SECONDS_PER_PROGRAMME_MINUTE,
             "edge_policy": EDGE_POLICY,
             "carrier": {
