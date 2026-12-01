@@ -103,7 +103,7 @@ selective window so unrelated tiles cannot contaminate one another.
 
 The supplied 48 kHz screening fixture supports 128 as a plausible crossover,
 but release qualification still requires measuring the permitted fixed
-candidate thresholds on the target Xeon E5-1680 v2 system. A screening survivor
+candidate thresholds on the designated x86-64 release-target system. A screening survivor
 fraction or operation-count estimate is not a wall-time result.
 
 ## Commissioning compatibility modes
@@ -146,11 +146,13 @@ For certified HQ measurement:
 
 ## MSRV and release compiler note
 
-The crate MSRV is Rust 1.95. The supplied baseline reports an LLVM 21.1
-loop-vectorizer SIGSEGV under default optimized compilation and successful
-optimized builds with loop vectorization disabled. Run the established
-vectorizer-disabled release configuration first, followed by a separate default
-codegen retry. Fast066V2 does not claim to cure that compiler defect.
+The crate MSRV is Rust 1.95. An earlier baseline reported an LLVM 21.1
+loop-vectorizer SIGSEGV under default optimized compilation; LLVM 21.1 is
+older than the LLVM 22.1 of Rust 1.95. With the pinned Rust 1.99.1 (LLVM
+23.1), both the vectorizer-disabled and the default optimized
+configurations build and pass all tests on x86-64 Linux and AArch64 macOS.
+Qualification still runs both configurations. Fast066V2 does not claim to
+cure that compiler defect.
 
 ## Qualification
 
@@ -165,6 +167,14 @@ artifacts, independently composes all 1,025 raw-screen phases, proves the
 checked-in `A_raw`/`B_raw` metadata outward, runs exact raw-screen tests, audits
 the selective source graph, and tests the commissioning driver. It does not
 compile Rust and it is not a throughput benchmark.
+
+The HQ1024 tables contain no platform-dependent arithmetic. The two Remez
+stages are frozen double-double minimax designs
+(`qualification/hq1024_remez_design.json`), the Kaiser first stage is
+computed with mpmath, and composition uses exact integer arithmetic with
+one final rounding. The regenerated `src/hq1024_coefficients.rs` and its
+JSON report must therefore be byte-identical to the checked-in files; this
+holds on x86-64 Linux and AArch64 macOS.
 
 With the shipping Rust toolchain, run at minimum:
 
@@ -255,7 +265,7 @@ All native full-meter constructors reject nonzero rates below 3,364 Hz with `Uns
 
 `Libebur128126` retains the historical fourth-order operation graph for exact compatibility, including its known ill-conditioning at high rates. It can report spurious gated energy at 2.8224 MHz. Use the native profile for reference-quality measurement. Native measurement values may change relative to releases with the old arithmetic. Window clocks, gating, channel weights, EOF policy, and peak scanning remain unchanged. Existing independent native numerical and bitwise parity contracts remain applicable to the appropriate realization, not to numerically incorrect old native values.
 
-See `FULL-RANGE-REPORT.md` in this delivery for the extended mathematical reference and its limitations; `K-WEIGHTING-REPORT.md` records the preceding research. Native qualification remains mandatory before release.
+Native qualification remains mandatory before release.
 
 ### Native full-meter energy cells
 
@@ -278,15 +288,16 @@ state and filter remain separate. Native statistics use a scaled mean only if
 an otherwise finite positive observation history overflows its raw sum.
 
 Native regression and performance qualification passed in checkpoint 13 on an
-AMD Ryzen Threadripper 7970X (x86-64 Linux) and an Apple M4 (aarch64 macOS).
+x86-64 Linux host and an AArch64 macOS host.
 
-### Optional AArch64 NEON K-weighting
+### AArch64 NEON K-weighting
 
 The `experimental-loudness-neon` feature enables native AArch64 NEON
-K-weighting. It is off by default. Default scalar/ISA selection and the
-compatibility profile are unchanged. It passed native qualification on an
-Apple M4 in checkpoint 13. No extended-precision true-peak or loudness path is
-claimed.
+K-weighting. It is on by default, is compiled only on AArch64, selects NEON
+at run time and gives the same results as the scalar path. Disable it with
+`default-features = false`. The compatibility profile is unchanged. It passed
+native qualification on an AArch64 macOS host in checkpoint 13. No
+extended-precision true-peak or loudness path is claimed in this crate.
 
 ## Licence
 

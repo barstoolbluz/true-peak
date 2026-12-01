@@ -654,7 +654,7 @@ The handoff is complete only when the frozen public surface is unchanged; numeri
 
 Retain raw evidence for the baseline comparison, selected direct/FFT threshold, and final result. Do not present estimated operation counts or an instrumented run as a measured shipping pass.
 
-Do not add a new FFT dependency, new public tier, new feature, float32 target, approximate replacement waveform, source-rate-dependent downsampling rule, audio classifier, worker pool, generic scheduling framework, migration layer, persistent benchmark switch, or compatibility facade for the retired internal candidate policy. Do not optimize Standard, Reference, Reporting, or tonepoet's conversion pipeline in this change.
+Do not add a new FFT dependency, new public tier, new feature, float32 target, approximate replacement waveform, source-rate-dependent downsampling rule, audio classifier, worker pool, generic scheduling framework, migration layer, persistent benchmark switch, or compatibility facade for the retired internal candidate policy. Do not optimize Standard, Reference, Reporting, or any downstream application's conversion pipeline in this change.
 
 The central implementation rule is simple: **prove that a region matters before paying to reconstruct it; once it matters, resolve it far enough to meet the stated accuracy.**
 

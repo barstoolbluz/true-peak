@@ -187,7 +187,7 @@ def main() -> int:
         raise AssertionError("checked-in raw metadata names the wrong frozen coefficient source")
 
     report = {
-        "schema": "tonepoet-fast066-selective-source-audit-v1",
+        "schema": "true-peak-fast066-selective-source-audit-v1",
         "algorithm_revision": "Fast066V2",
         "coefficient_source_sha256": EXPECTED_COEFFICIENT_SHA256,
         "hq1024_coefficients_file_sha256": sha256(COEFF),

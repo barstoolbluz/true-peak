@@ -7,7 +7,7 @@
     "Cargo tests and target-machine commissioning remain required release evidence."
   ],
   "raw_screen_metadata_sha256": "18a13d0a39caf2cb78ceb9b90090415a444380d55b3274e522dc2a1ee59183d4",
-  "schema": "tonepoet-fast066-selective-source-audit-v1",
+  "schema": "true-peak-fast066-selective-source-audit-v1",
   "source_contract": {
     "checks": {
       "analytical_point_accuracy_regression": true,

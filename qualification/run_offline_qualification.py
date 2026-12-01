@@ -45,7 +45,7 @@ PYTHON = pathlib.Path(sys.executable).resolve()
 
 
 def main() -> int:
-    with tempfile.TemporaryDirectory(prefix="tonepoet-true-peak-qualification-") as raw_tmp:
+    with tempfile.TemporaryDirectory(prefix="true-peak-qualification-") as raw_tmp:
         tmp = pathlib.Path(raw_tmp)
         generated_rust = tmp / "hq1024_coefficients.rs"
         generated_json = tmp / "hq1024_candidate_coefficients.json"

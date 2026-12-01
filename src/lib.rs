@@ -162,7 +162,7 @@ pub enum CertifiedReconstruction {
 /// User-facing ceiling measurement tier.
 ///
 /// These names are intentionally API choices, not persistence migrations.
-/// In particular, an older Tonepoet setting named `fast` meant the retired
+/// In particular, an older application setting named `fast` meant the retired
 /// 16x prefix estimator. Integration must not deserialize that stored value as
 /// [`PeakTier::Fast`] without an explicit migration decision.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]

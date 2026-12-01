@@ -230,7 +230,7 @@ class CommissionDecisionTests(unittest.TestCase):
             self.assertTrue(manifest["release_gate"]["point_accuracy"])
             self.assertTrue(manifest["release_gate"]["accuracy"])
             self.assertTrue(manifest["release_gate"]["ready"])
-            self.assertEqual(manifest["schema"], "tonepoet.fast066.commissioning.v2")
+            self.assertEqual(manifest["schema"], "true-peak.fast066.commissioning.v2")
             self.assertEqual(
                 set(manifest["builds"]),
                 {"A-instrumented", "V2-instrumented", "D-binding"},
