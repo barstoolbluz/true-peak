@@ -23,14 +23,14 @@
     "unit_roundoff": 1.1102230246251565e-16
   },
   "hq1024": {
-    "filter_coefficient_peak": 0.6366179518246102,
-    "filter_l1": 4.676026435151282,
-    "filter_spectrum_error": 3.010803402037693e-11,
+    "filter_coefficient_peak": 0.63661795182461,
+    "filter_l1": 4.676026435151281,
+    "filter_spectrum_error": 3.0108034020376925e-11,
     "input_scaling_absolute_units": 11585.237502960395,
     "normalization_absolute_units": 1.0,
-    "output_absolute": 1.6546685301491345e-302,
-    "output_absolute_units": 743646.5642804545,
-    "output_relative": 3.494582798049807e-07,
+    "output_absolute": 1.654668530149134e-302,
+    "output_absolute_units": 743646.5642804543,
+    "output_relative": 3.494582798049806e-07,
     "transform_absolute_units": 147438.00000000073,
     "transform_relative": 4.7293724492192404e-11
   },

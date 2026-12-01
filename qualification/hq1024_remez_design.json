@@ -1,0 +1,197 @@
+{
+  "description": "HQ1024 Remez half-delay stages: unnormalized double-double taps as exact IEEE binary64 bit pairs [hi, lo]. Each tap's exact value is hi + lo. Consumers normalize exactly (divide by the exact tap sum) and round once to binary64.",
+  "designer": {
+    "library": "pm-remez (fork barstoolbluz/pm-remez, branch r20-extended-precision)",
+    "commit": "f0505e47412a08899cafb7d299de7f07ce0f2430",
+    "entry_point": "pm_remez::extended_precision::design_dd",
+    "features": [
+      "double-double"
+    ],
+    "rustc": "1.95.0 (59807616e 2026-04-14)",
+    "parameters": "single band [0, edge] cycles/sample, desired 1, weight 1, even symmetry (Type II), flatness threshold 1e-12, max 200 iterations"
+  },
+  "reproducer": {
+    "crate": "pm-remez-dd-dump (audioscopy branch hq1024-remez-portability, against-a-r4-native/hq1024-remez/pm-remez-dd-dump)",
+    "output_sha256": "17e30dd5800a989f315940edf507fcd42374015e0ef32fc77ee41d4f933c5709",
+    "verified_identical_on": [
+      "aarch64-darwin",
+      "x86_64-linux"
+    ]
+  },
+  "stages": [
+    {
+      "half_length": 24,
+      "band_edge_cycles_per_sample": "0.25",
+      "iterations": 7,
+      "taps": [
+        [
+          "beaa04b55b821b3b",
+          "bb3daafdcaff892f"
+        ],
+        [
+          "3ee53b30408d2656",
+          "3b795e1edc2bcec3"
+        ],
+        [
+          "bf121e0534e8ee99",
+          "bbbdb199145953c7"
+        ],
+        [
+          "3f35625812c28d73",
+          "bbdc6a52d22b5837"
+        ],
+        [
+          "bf5389266d48effb",
+          "bbfed87352f8c625"
+        ],
+        [
+          "3f6d630b72b01bd0",
+          "3c0145ff86f010a3"
+        ],
+        [
+          "bf82f4784f6ad52f",
+          "bc22de40ae688550"
+        ],
+        [
+          "3f95a8357d5dd52a",
+          "bc2da7c19a1f517b"
+        ],
+        [
+          "bfa6a26931444bd2",
+          "bc41c78f87c10e75"
+        ],
+        [
+          "3fb6a20bfbe5631a",
+          "bc4b6bcb57105c1c"
+        ],
+        [
+          "bfc7d6989fd38792",
+          "bc6c23dc9ee8ea81"
+        ],
+        [
+          "3fe4144e02d6f40e",
+          "3c7bb5c7a7deba90"
+        ],
+        [
+          "3fe4144e02d6f40e",
+          "3c7bb5c7a7deba90"
+        ],
+        [
+          "bfc7d6989fd38792",
+          "bc6c23dc9ee8ea81"
+        ],
+        [
+          "3fb6a20bfbe5631a",
+          "bc4b6bcb57105c1c"
+        ],
+        [
+          "bfa6a26931444bd2",
+          "bc41c78f87c10e75"
+        ],
+        [
+          "3f95a8357d5dd52a",
+          "bc2da7c19a1f517b"
+        ],
+        [
+          "bf82f4784f6ad52f",
+          "bc22de40ae688550"
+        ],
+        [
+          "3f6d630b72b01bd0",
+          "3c0145ff86f010a3"
+        ],
+        [
+          "bf5389266d48effb",
+          "bbfed87352f8c625"
+        ],
+        [
+          "3f35625812c28d73",
+          "bbdc6a52d22b5837"
+        ],
+        [
+          "bf121e0534e8ee99",
+          "bbbdb199145953c7"
+        ],
+        [
+          "3ee53b30408d2656",
+          "3b795e1edc2bcec3"
+        ],
+        [
+          "beaa04b55b821b3b",
+          "bb3daafdcaff892f"
+        ]
+      ],
+      "flatness": [
+        "3c325043e6c7e490",
+        "b8cc7613dbd96c39"
+      ],
+      "weighted_error": [
+        "3ded36b15cbb12d3",
+        "3a80960cd94f4000"
+      ]
+    },
+    {
+      "half_length": 12,
+      "band_edge_cycles_per_sample": "0.125",
+      "iterations": 5,
+      "taps": [
+        [
+          "bf2826751532cee0",
+          "bbc721aa6162f672"
+        ],
+        [
+          "3f619502d0931146",
+          "3c014ff959ed8646"
+        ],
+        [
+          "bf893b9b08a66fbd",
+          "bc27a009d31350cb"
+        ],
+        [
+          "3fa85bcc1235ecc6",
+          "3c403d5b559ae77a"
+        ],
+        [
+          "bfc3333805ce412e",
+          "3c662df6266ad12f"
+        ],
+        [
+          "3fe39bed107c853e",
+          "bc8004b976de92be"
+        ],
+        [
+          "3fe39bed107c853e",
+          "bc8004b976de92be"
+        ],
+        [
+          "bfc3333805ce412e",
+          "3c662df6266ad12f"
+        ],
+        [
+          "3fa85bcc1235ecc6",
+          "3c403d5b559ae77a"
+        ],
+        [
+          "bf893b9b08a66fbd",
+          "bc27a009d31350cb"
+        ],
+        [
+          "3f619502d0931146",
+          "3c014ff959ed8646"
+        ],
+        [
+          "bf2826751532cee0",
+          "bbc721aa6162f672"
+        ]
+      ],
+      "flatness": [
+        "3c741f6e6a512774",
+        "38f58500d7c7cc64"
+      ],
+      "weighted_error": [
+        "3e1dc186f8c40881",
+        "bab5fb6f038c0000"
+      ]
+    }
+  ]
+}

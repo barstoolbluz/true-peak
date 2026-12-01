@@ -46,7 +46,7 @@
   "direct_authority": {
     "absolute_underflow_units_per_operation": 4.0,
     "authority_coefficient_abs_max": 1.0,
-    "authority_coefficient_abs_min_nonzero": 3.204609915655832e-09,
+    "authority_coefficient_abs_min_nonzero": 3.2046099156558313e-09,
     "binary64_unit_roundoff": 1.1102230246251565e-16,
     "daz_input_units_per_operation": 2.0,
     "ftz_result_units_per_operation": 1.0,
@@ -54,15 +54,15 @@
   },
   "hq1024": {
     "delay_target_subframes": 795354,
-    "frozen_rust_sha256": "7070c2e9abc255062dd30aaa516c0827d969d238759e14a61c5d1da94a67de9d",
-    "node_a_width_128_max": 0.0216970512931053,
-    "node_a_width_256_max": 0.07666879250223929,
-    "node_a_width_2_max": 5.502940194692601e-06,
-    "operator_linf_measured_from_frozen_construction": 4.676026435151282,
-    "phase_l1_exact_binary64_sum": 1.9638475377212503,
-    "phase_l1_outward_upper": 1.9638475377212539,
-    "root_affine_b": 9.273373783036081e-16,
-    "root_curvature_a": 0.32942234266732673,
+    "frozen_rust_sha256": "da8631691a885fd6ee50c6d1576967766b9a30063b4db7070eabc65e52dd9b03",
+    "node_a_width_128_max": 0.021697053202285304,
+    "node_a_width_256_max": 0.07666879750864554,
+    "node_a_width_2_max": 5.502940692985359e-06,
+    "operator_linf_measured_from_frozen_construction": 4.676026435151281,
+    "phase_l1_exact_binary64_sum": 1.9638476369870557,
+    "phase_l1_outward_upper": 1.9638476369870592,
+    "root_affine_b": 2.44430332112711e-16,
+    "root_curvature_a": 0.3294223682728275,
     "sampled_response_audit": {
       "complex_error_at_fraction_and_phase": [
         0.494637451171875,
@@ -74,15 +74,15 @@
         0.494637451171875,
         512
       ],
-      "maximum_complex_response_error": 1.876451046894881e-07,
-      "maximum_magnitude_deviation_db": 1.6298645183914847e-06,
+      "maximum_complex_response_error": 1.8764510436394964e-07,
+      "maximum_magnitude_deviation_db": 1.6298645145341755e-06,
       "minimum_at_fraction_and_phase": [
         0.494033203125,
-        488
+        536
       ],
-      "minimum_magnitude_deviation_db": -1.4779443258828773e-06,
+      "minimum_magnitude_deviation_db": -1.4779443393834642e-06,
       "phase_count": 1024,
-      "sampled_single_tone_abs_error_plus_grid_db": 1.1645873567205299e-05
+      "sampled_single_tone_abs_error_plus_grid_db": 1.1645873563347989e-05
     },
     "tail_delay_subframes": 8922,
     "tail_nonzero_count_range": [
@@ -104,14 +104,14 @@
     "dense_pair_exact_coefficient_discrepancy_max": 1.1102230246251565e-16,
     "dense_pair_outward_coefficient_bound_max": 1.1102230246251568e-16,
     "derived_runtime_composition_error_per_coarse_peak_upper": 1.2600045896457424e-14,
-    "exact_real_vs_rounded_tail_max_phase_l1": 4.1916359019045463e-16,
+    "exact_real_vs_rounded_tail_max_phase_l1": 4.238365953657078e-16,
     "operator_linf_measured_from_reconstructed_runtime_filters": 4.0898994316606,
     "phase_l1_exact_binary64_sum": 2.1823053640259955,
     "phase_l1_outward_upper": 2.182305364026003,
-    "root_affine_b": 8.435610509318126e-16,
+    "root_affine_b": 8.213001675662072e-16,
     "root_curvature_a": 0.38505435936295945,
-    "runtime_root_affine_b_upper": 2.083695388071971e-14,
-    "runtime_root_curvature_a_upper": 0.3850543593630394,
+    "runtime_root_affine_b_upper": 2.0811786837790885e-14,
+    "runtime_root_curvature_a_upper": 0.38505435936303894,
     "sparse_8_cell_full_phase_product_plus_node_work": 8592,
     "tail_delay_subframes": 528,
     "tail_support": [

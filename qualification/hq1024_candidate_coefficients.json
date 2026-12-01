@@ -1,15 +1,18 @@
 {
   "checksums": {
-    "first_half_fnv1a64": "a01d45a3b0b9dcee",
-    "full_sha256": "d7c46c77e920ab80b45279449ec4d0b1413d7e3448b2a74b6c864e9d7f540908",
-    "node_a_fnv1a64": "f4c0746a363d5c28",
-    "node_b_fnv1a64": "6484044837b72d66",
-    "tail_fnv1a64": "a5ea6e770438fc54"
+    "first_half_fnv1a64": "3ae215957958d070",
+    "full_sha256": "bac71b64fa94d3f234dc522db6aefe0c2de48031c066793dda5f098704864c51",
+    "node_a_fnv1a64": "7d73cb40893819d9",
+    "node_b_fnv1a64": "b57fdf4a3be724d5",
+    "tail_fnv1a64": "3a0a857e28712f70"
   },
   "construction": {
+    "composition": "exact dyadic, rounded once",
     "first_beta": 14.0,
     "first_taps": 1536,
-    "remez_grid_density": 128,
+    "kaiser_mpmath_dps": 60,
+    "remez_design": "hq1024_remez_design.json",
+    "remez_design_sha256": "f746d1900b2d6fd1bb38d9eb1da234219921e91deccd546db6f24cb571cb8a09",
     "stage_half_lengths": [
       24,
       12,
@@ -101,11 +104,11 @@
     ]
   ],
   "measured": {
-    "node_a_width_128_max": 0.021697051293105302,
-    "node_a_width_256_max": 0.0766687925022393,
-    "node_a_width_2_max": 5.502940194692602e-06,
-    "operator_linf": 4.676026435151282,
-    "root_affine_b": 9.273373783036083e-16,
-    "root_curvature_a": 0.3294223426673268
+    "node_a_width_128_max": 0.021697053202285307,
+    "node_a_width_256_max": 0.07666879750864555,
+    "node_a_width_2_max": 5.5029406929853594e-06,
+    "operator_linf": 4.676026435151281,
+    "root_affine_b": 2.4443033211271106e-16,
+    "root_curvature_a": 0.3294223682728276
   }
 }

@@ -26,7 +26,7 @@ METER_TEST = CRATE_ROOT / "tests" / "meter.rs"
 BENCH = CRATE_ROOT / "examples" / "bench_ceiling_f64le.rs"
 COMMISSION = Q / "commission_fast066_v2.py"
 
-EXPECTED_COEFFICIENT_SHA256 = "7070c2e9abc255062dd30aaa516c0827d969d238759e14a61c5d1da94a67de9d"
+EXPECTED_COEFFICIENT_SHA256 = "da8631691a885fd6ee50c6d1576967766b9a30063b4db7070eabc65e52dd9b03"
 
 
 def sha256(path: Path) -> str:
@@ -61,8 +61,8 @@ def main() -> int:
         "cargo_feature_set_unchanged_shape": '[features]' in cargo and 'fast-stage-timing = []' in cargo,
         "sole_runtime_dependency_num_complex": cargo.count("num-complex") == 1,
         "raw_module_private": "mod raw_screen_metadata;" in lib and "pub mod raw_screen_metadata" not in lib,
-        "raw_a_bits": "0x3ff0_2862_ce0a_81a1" in raw,
-        "raw_b_bits": "0x3cce_9970_cbf1_2e12" in raw,
+        "raw_a_bits": "0x3ff0_2862_ce0a_817f" in raw,
+        "raw_b_bits": "0x3cb0_e1ad_dafb_5faa" in raw,
         "private_tolerance_bits": "0x3ff0_04b7_e9b5_ce5c" in raw,
         "raw_source_hash_documented": EXPECTED_COEFFICIENT_SHA256 in raw,
         "raw_halo_777": "const RAW_HALO_FRAMES: i128 = 777;" in fast,

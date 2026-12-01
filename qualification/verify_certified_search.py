@@ -24,17 +24,13 @@ import struct
 from fractions import Fraction
 from pathlib import Path
 
+import mpmath
 import numpy as np
-from scipy import signal
+from mpmath.libmp import to_rational
 
-from portable_compare import (
-    BLAS_COEFFICIENT_ABS_TOL,
-    require_float_sequences_close,
-    rust_const_literal,
-)
+from portable_compare import rust_const_literal
 
 ROOT = Path(__file__).resolve().parents[1]
-DESIGN = ROOT.parents[1] / "docs" / "tonepoet_true_peak_reference9_fast90_design.md"
 HQ_RUST = ROOT / "src" / "hq1024_coefficients.rs"
 LEGACY_RUST = ROOT / "src" / "headroom64_coefficients.rs"
 SCANNER_RUST = ROOT / "src" / "certified_scan.rs"
@@ -54,7 +50,8 @@ HQ_STAGE_LENGTHS = (24, 12, 12, 8, 8, 6, 6, 6, 6)
 HQ_TAIL_FACTOR = 512
 HQ_OFFSET_MIN = -16
 HQ_OFFSET_MAX = 17
-REMEZ_GRID_DENSITY = 128
+HQ_REMEZ_DESIGN = ROOT / "qualification" / "hq1024_remez_design.json"
+HQ_KAISER_DPS = 60
 
 
 def parse_rust_f64_array(path: Path, name: str) -> np.ndarray:
@@ -427,16 +424,25 @@ def exact_phase_bank_discrepancy(
     return maximum
 
 def hq_remez(length: int, edge: float) -> np.ndarray:
-    values = signal.remez(
-        length,
-        [0.0, edge],
-        [1.0],
-        fs=2.0,
-        grid_density=REMEZ_GRID_DENSITY,
-        maxiter=25,
-    ).astype(np.float64)
-    values /= values.sum(dtype=np.float64)
-    return values
+    """Frozen double-double minimax design (hi + lo bit pairs), exactly
+    normalized and rounded once. `edge` keeps the fs=2 convention."""
+    design = json.loads(HQ_REMEZ_DESIGN.read_text(encoding="utf-8"))
+    wanted = Fraction(edge) / 2
+    found = [
+        stage["taps"] for stage in design["stages"]
+        if stage["half_length"] == length
+        and Fraction(stage["band_edge_cycles_per_sample"]) == wanted
+    ]
+    if len(found) != 1 or len(found[0]) != length:
+        raise RuntimeError(f"frozen HQ Remez design missing for {length} taps")
+
+    def limb(bits: str) -> Fraction:
+        (value,) = struct.unpack(">d", int(bits, 16).to_bytes(8, "big"))
+        return Fraction(value)
+
+    taps = [limb(hi) + limb(lo) for hi, lo in found[0]]
+    dc = sum(taps, Fraction(0, 1))
+    return np.asarray([float(tap / dc) for tap in taps], dtype=np.float64)
 
 
 def lagrange_half(length: int) -> np.ndarray:
@@ -465,22 +471,47 @@ def hq_stages() -> list[np.ndarray]:
     ]
 
 
-def compose_tail(stage_responses: list[np.ndarray]) -> tuple[np.ndarray, int]:
-    response = np.asarray([1.0], dtype=np.float64)
-    delay = 0
+def binary64_scaled_integers(values: np.ndarray) -> tuple[np.ndarray, int]:
+    """Exact integers n_i and shift s with values[i] == n_i / 2**s."""
+    pairs = []
+    for value in values:
+        mantissa, exponent = math.frexp(float(value))
+        pairs.append((int(mantissa * (1 << 53)), exponent - 53))  # exact
+    shift = max(-exponent for mantissa, exponent in pairs if mantissa)
+    shift = max(shift, 0)
+    out = np.empty(len(pairs), dtype=object)
+    for index, (mantissa, exponent) in enumerate(pairs):
+        out[index] = mantissa << (exponent + shift) if mantissa else 0
+    return out, shift
+
+
+def exact_hq_chain(
+    initial: np.ndarray, initial_delay: int, stage_responses: list[np.ndarray]
+) -> tuple[np.ndarray, int, int]:
+    """Exact polyphase composition over integers; returns (n, shift, delay)."""
+    response, shift = binary64_scaled_integers(initial)
+    delay = initial_delay
     for stage in stage_responses:
-        upsampled = np.zeros(response.size * 2 - 1, dtype=np.float64)
+        kernel, kernel_shift = binary64_scaled_integers(stage)
+        upsampled = np.zeros(response.size * 2 - 1, dtype=object)
         upsampled[::2] = response
-        response = np.convolve(upsampled, stage)
+        response = np.convolve(upsampled, kernel)
+        shift += kernel_shift
         # Both legacy and HQ response builders place the exact identity phase at
         # a stage-specific integer delay. Infer it from the exact coefficient 1.
         exact = np.flatnonzero(stage == 1.0)
         if exact.size != 1:
             raise RuntimeError("stage has no unique exact identity coefficient")
         delay = delay * 2 + int(exact[0])
-        while response.size > 1 and response[-1] == 0.0:
+        while response.size > 1 and response[-1] == 0:
             response = response[:-1]
-    return response, delay
+    return response, shift, delay
+
+
+def compose_tail(stage_responses: list[np.ndarray]) -> tuple[np.ndarray, int]:
+    exact, shift, delay = exact_hq_chain(np.asarray([1.0]), 0, stage_responses)
+    scale = 1 << shift
+    return np.asarray([float(Fraction(int(n), scale)) for n in exact], dtype=np.float64), delay
 
 
 def hq_stage_response(coefficients: np.ndarray) -> np.ndarray:
@@ -858,14 +889,45 @@ def operator_norm(first_full: np.ndarray, first_delay_index: int, stages: list[n
     return max(phase_l1), delay
 
 
+def hq_exact_operator_norm(
+    first_full: np.ndarray, first_delay_index: int, stages: list[np.ndarray]
+) -> tuple[float, int]:
+    """Exact max phase L1 of the full HQ response, rounded once."""
+    exact, shift, delay = exact_hq_chain(first_full, first_delay_index, stages)
+    factor = 2 ** (len(stages) + 1)
+    worst = max(sum(abs(int(n)) for n in exact[phase::factor]) for phase in range(factor))
+    return float(Fraction(worst, 1 << shift)), delay
+
+
+def require_bit_identical(regenerated: np.ndarray, frozen: np.ndarray, label: str) -> None:
+    """The portable HQ construction is exact, so regeneration must match every bit."""
+    left = np.ascontiguousarray(regenerated, dtype=np.float64)
+    right = np.ascontiguousarray(frozen, dtype=np.float64)
+    if left.shape != right.shape:
+        raise RuntimeError(f"{label}: shape {left.shape} differs from frozen {right.shape}")
+    differing = np.flatnonzero(left.view(np.uint64).ravel() != right.view(np.uint64).ravel())
+    if differing.size:
+        index = int(differing[0])
+        raise RuntimeError(
+            f"{label}: {differing.size} values differ from the frozen source; first at flat index "
+            f"{index}: {left.ravel()[index]!r} regenerated vs {right.ravel()[index]!r} frozen"
+        )
+
+
 def build_hq_first() -> np.ndarray:
-    index = np.arange(1536, dtype=np.float64)
-    centered = index - 767.5
-    full = np.sinc(centered) * np.kaiser(1536, 14.0)
-    full /= full.sum(dtype=np.float64)
+    """Kaiser(14) half-sample sinc from mpmath, exactly normalized, rounded once."""
+    terms = []
+    with mpmath.workdps(HQ_KAISER_DPS):
+        i0_beta = mpmath.besseli(0, 14)
+        for index in range(1536):
+            x = mpmath.mpf(2 * index - 1535) / 2
+            sinc = mpmath.sin(mpmath.pi * x) / (mpmath.pi * x)
+            window = mpmath.besseli(0, 14 * mpmath.sqrt(1 - (x / mpmath.mpf(767.5)) ** 2)) / i0_beta
+            terms.append(Fraction(*to_rational((sinc * window)._mpf_)))
+    dc = sum(terms, Fraction(0, 1))
+    full = np.asarray([float(term / dc) for term in terms], dtype=np.float64)
     if not np.array_equal(full, full[::-1]):
-        full = 0.5 * (full + full[::-1])
-        full /= full.sum(dtype=np.float64)
+        raise RuntimeError("HQ first phase is not exactly symmetric")
     return full
 
 
@@ -879,22 +941,21 @@ def first_response(coefficients: np.ndarray) -> np.ndarray:
     return response
 
 
-def audit() -> dict:
-    if not DESIGN.exists():
-        raise RuntimeError(f"missing controlling design: {DESIGN}")
 
+def rust_version_at_least(cargo_source: str, minimum: tuple[int, int]) -> bool:
+    """True when Cargo.toml declares a rust-version of at least `minimum`."""
+    match = re.search(r'^rust-version = "(\d+)\.(\d+)(?:\.\d+)?"$', cargo_source, re.MULTILINE)
+    return match is not None and (int(match.group(1)), int(match.group(2))) >= minimum
+
+
+def audit() -> dict:
     outward_primitives_exact = audit_outward_bound_primitives()
 
     # HQ: reconstruct from the design, then compare the checked-in frozen first
     # phase and finite identities. This does not import the generator.
     hq_first = build_hq_first()
     frozen_hq_half = parse_rust_f64_array(HQ_RUST, "HQ1024_HALF_DELAY_COEFFICIENTS")
-    first_delta = require_float_sequences_close(
-        hq_first[:768],
-        frozen_hq_half,
-        label="HQ1024 first half regeneration",
-        abs_tol=BLAS_COEFFICIENT_ABS_TOL,
-    )
+    require_bit_identical(hq_first[:768], frozen_hq_half, "HQ1024 first half regeneration")
     hq_stage_coefficients = hq_stages()
     hq_stage_responses = [hq_stage_response(stage) for stage in hq_stage_coefficients]
     hq_tail, hq_tail_delay = compose_tail(hq_stage_responses)
@@ -904,23 +965,15 @@ def audit() -> dict:
         raise RuntimeError(
             f"frozen HQ tail geometry differs: {frozen_hq_bank.shape} vs {hq_bank.shape}"
         )
-    tail_delta = require_float_sequences_close(
-        hq_bank.flat,
-        frozen_hq_bank.flat,
-        label="HQ1024 tail regeneration",
-        abs_tol=BLAS_COEFFICIENT_ABS_TOL,
-    )
-    print(
-        "portable HQ construction match: "
-        f"first-half max |delta|={first_delta:.3e}, tail max |delta|={tail_delta:.3e}"
-    )
+    require_bit_identical(hq_bank, frozen_hq_bank, "HQ1024 tail regeneration")
+    print("HQ construction match: first half and tail bank are bit-identical to the frozen source")
     hq_root_a, hq_root_b = node_bound(hq_bank, HQ_TAIL_FACTOR, HQ_OFFSET_MIN, HQ_OFFSET_MAX, 0, HQ_TAIL_FACTOR)
-    hq_op, hq_delay = operator_norm(first_response(hq_first), 1536, hq_stage_responses)
+    hq_op, hq_delay = hq_exact_operator_norm(first_response(hq_first), 1536, hq_stage_responses)
     hq_response = sampled_hq_response_audit(hq_first, hq_bank)
 
-    # The FNV is authority for the frozen source bits, not for a fresh BLAS
-    # regeneration. Validate the frozen source against its own checksum, while
-    # the independent regeneration is constrained numerically above.
+    # The FNV is authority for the frozen source bits. Validate the frozen
+    # source against its own checksum; the independent regeneration above is
+    # already required to match it bit for bit.
     frozen_tail_fnv = parse_rust_u64(HQ_RUST, "HQ1024_TAIL_FNV1A64")
     if fnv1a64(frozen_hq_bank) != frozen_tail_fnv:
         raise RuntimeError("frozen HQ tail checksum does not match the checked-in source")
@@ -1126,13 +1179,13 @@ def audit() -> dict:
         and "RESCORE_FRONTIER_CAPACITY" in scanner_source
     )
     oracle_regression = re.search(
-        r"fn hq_reference_is_cross_checked_against_legacy_direct_oracle_on_analytical_intersample_carrier\(\) \{"
+        r"fn hq_reference_is_cross_checked_against_legacy_direct_oracle_on_analytical_intersample_carrier\(\s*\)\s*\{"
         r".*?\n    \}\n\n    #\[test\]\n    fn reference9_contains_independent_exhaustive_short_reconstructions",
         scanner_source,
         re.DOTALL,
     )
     constant_chunk_regression = re.search(
-        r"fn reference9_constant_carrier_preserves_certificate_across_former_1_vs_37_boundary\(\) \{"
+        r"fn reference9_constant_carrier_preserves_certificate_across_former_1_vs_37_boundary\(\s*\)\s*\{"
         r".*?\n    \}\n\n    #\[test\]\n    fn endpoint_winners_use_real_track_edges_during_rescore",
         scanner_source,
         re.DOTALL,
@@ -1188,7 +1241,7 @@ def audit() -> dict:
     )
     cargo_source = CARGO_TOML.read_text()
     stale_msrv_workaround_is_retired = (
-        'rust-version = "1.93"' in cargo_source
+        rust_version_at_least(cargo_source, (1, 93))
         and "core::mem::transmute::<f64, u64>(value)" not in lib_source
     )
     public_surface_is_exactly_three_hq_tiers = (
@@ -1270,8 +1323,10 @@ def audit() -> dict:
         "direct_bound_primitives_are_exactly_outward_on_edge_cases": outward_primitives_exact,
         "hq_delay_target_subframes": hq_delay == 795_354,
         "hq_tail_delay_subframes": hq_tail_delay == 8_922,
-        "hq_operator_matches_design_probe": abs(hq_op - 4.676026435151283) < 5.0e-14,
-        "hq_root_a_matches_design_probe": abs(hq_root_a - 0.329422342667) < 5.0e-13,
+        # HQ design-probe values below are those of the portable construction
+        # (frozen double-double Remez stages, mpmath Kaiser, exact composition).
+        "hq_operator_matches_design_probe": abs(hq_op - 4.676026435151281) < 5.0e-14,
+        "hq_root_a_matches_design_probe": abs(hq_root_a - 0.3294223682728275) < 5.0e-13,
         "hq_root_affine_defect_small": hq_root_b < 2.0e-15,
         "hq_sampled_response_within_design_envelope": (
             hq_response["minimum_magnitude_deviation_db"] > -2.0e-6
@@ -1283,9 +1338,9 @@ def audit() -> dict:
         ),
         "hq_all_frozen_dyadic_node_bounds_are_exactly_outward": exact_node_metadata_outward,
         "hq_dyadic_bound_stress": hq_bound_stress,
-        "hq_width_256_matches_design_probe": abs(max_node_a_for_width(hq_bank, HQ_TAIL_FACTOR, HQ_OFFSET_MIN, HQ_OFFSET_MAX, 256) - 0.076668792502) < 5.0e-13,
-        "hq_width_128_matches_design_probe": abs(max_node_a_for_width(hq_bank, HQ_TAIL_FACTOR, HQ_OFFSET_MIN, HQ_OFFSET_MAX, 128) - 0.021697051293) < 5.0e-13,
-        "hq_width_2_matches_design_probe": abs(max_node_a_for_width(hq_bank, HQ_TAIL_FACTOR, HQ_OFFSET_MIN, HQ_OFFSET_MAX, 2) - 5.5029401967e-6) < 5.0e-15,
+        "hq_width_256_matches_design_probe": abs(max_node_a_for_width(hq_bank, HQ_TAIL_FACTOR, HQ_OFFSET_MIN, HQ_OFFSET_MAX, 256) - 0.07666879750864554) < 5.0e-13,
+        "hq_width_128_matches_design_probe": abs(max_node_a_for_width(hq_bank, HQ_TAIL_FACTOR, HQ_OFFSET_MIN, HQ_OFFSET_MAX, 128) - 0.021697053202285304) < 5.0e-13,
+        "hq_width_2_matches_design_probe": abs(max_node_a_for_width(hq_bank, HQ_TAIL_FACTOR, HQ_OFFSET_MIN, HQ_OFFSET_MAX, 2) - 5.502940692985359e-06) < 5.0e-15,
         "legacy_root_a_matches_design_probe": abs(legacy_root_a - 0.385054359363) < 5.0e-12,
         "legacy_runtime_dyadic_node_bounds_are_exactly_outward": legacy_node_metadata_outward,
         "legacy_dyadic_bound_stress": legacy_bound_stress,

@@ -1,12 +1,12 @@
 {
   "algorithm_revision": "Fast066V2",
-  "coefficient_source_sha256": "7070c2e9abc255062dd30aaa516c0827d969d238759e14a61c5d1da94a67de9d",
-  "hq1024_coefficients_file_sha256": "7070c2e9abc255062dd30aaa516c0827d969d238759e14a61c5d1da94a67de9d",
+  "coefficient_source_sha256": "da8631691a885fd6ee50c6d1576967766b9a30063b4db7070eabc65e52dd9b03",
+  "hq1024_coefficients_file_sha256": "da8631691a885fd6ee50c6d1576967766b9a30063b4db7070eabc65e52dd9b03",
   "limitations": [
     "This source audit does not compile or execute Rust.",
     "Cargo tests and target-machine commissioning remain required release evidence."
   ],
-  "raw_screen_metadata_sha256": "56c104c0ba20228e023bbf08ea74d581bdc576c88f7f71a3dc5149d49b901968",
+  "raw_screen_metadata_sha256": "18a13d0a39caf2cb78ceb9b90090415a444380d55b3274e522dc2a1ee59183d4",
   "schema": "tonepoet-fast066-selective-source-audit-v1",
   "source_contract": {
     "checks": {

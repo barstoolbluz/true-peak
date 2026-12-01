@@ -13,9 +13,19 @@ The construction follows docs/tonepoet_true_peak_reference9_fast90_design.md:
 * a frozen 512-phase 2x-to-1024x tail bank over coarse offsets -16..17;
 * dyadic curvature metadata derived from the exact frozen tail rows.
 
-The design document did not ship the research script it cited. The Remez dense
-reference grid is made explicit here (128 points per band step); this setting
-reproduces the design's published HQ root curvature and operator-norm values.
+Portable construction (replaces the earlier SciPy/NumPy floating construction,
+whose last bits differed between x86-64 and aarch64):
+* The Remez stages are the true minimax designs from pm-remez's double-double
+  path, frozen as exact bit pairs in hq1024_remez_design.json (designer,
+  commit and reproducer are recorded there). They are normalized exactly
+  (divided by the exact tap sum) and rounded once to binary64.
+* The Kaiser first phase is evaluated with mpmath at KAISER_DPS digits,
+  normalized exactly and rounded once to binary64. mpmath is pure integer
+  arithmetic, so no libm, FMA or BLAS behaviour enters.
+* Composition is exact: the binary64 stage coefficients are dyadic rationals,
+  convolved as integers over a common power-of-two denominator; every tail,
+  full-response and operator-norm value is rounded once, correctly.
+The generated tables are therefore bit-identical on every platform.
 """
 
 from __future__ import annotations
@@ -28,12 +38,13 @@ import struct
 from fractions import Fraction
 from pathlib import Path
 
+import mpmath
 import numpy as np
-from scipy import signal
 
 FIRST_TAPS = 1536
 FIRST_BETA = 14.0
-REMEZ_GRID_DENSITY = 128
+KAISER_DPS = 60
+REMEZ_DESIGN = Path(__file__).resolve().with_name("hq1024_remez_design.json")
 TAIL_FACTOR = 512
 TAIL_OFFSET_MIN = -16
 TAIL_OFFSET_MAX = 17
@@ -42,36 +53,68 @@ STAGE_LENGTHS = (24, 12, 12, 8, 8, 6, 6, 6, 6)
 TARGET_FACTOR = 1024
 EXPECTED_DELAY_SUBFRAMES = 795_354
 EXPECTED_TAIL_DELAY_SUBFRAMES = 8_922
-EXPECTED_OPERATOR_LINF = 4.676_026_435_151_283
-EXPECTED_ROOT_A = 0.329_422_342_667
+# Values of the portable construction (exact composition of the frozen
+# double-double Remez stages); bit-identical on every platform.
+EXPECTED_OPERATOR_LINF = 4.676_026_435_151_281
+EXPECTED_ROOT_A = 0.329_422_368_272_827_6
+
+
+def mpf_to_fraction(value: mpmath.mpf) -> Fraction:
+    """Exact rational value of an mpmath binary float."""
+    sign, mantissa, exponent, _ = value._mpf_
+    if not mantissa:
+        if exponent:
+            raise ValueError("non-finite mpmath value")
+        return Fraction(0, 1)
+    magnitude = Fraction(int(mantissa) << exponent, 1) if exponent >= 0 else Fraction(int(mantissa), 1 << -exponent)
+    return -magnitude if sign else magnitude
+
+
+def binary64_bits_to_fraction(bits: str) -> Fraction:
+    value = struct.unpack("<d", struct.pack("<Q", int(bits, 16)))[0]
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite design value {bits}")
+    return Fraction(value)
 
 
 def first_half_coefficients() -> np.ndarray:
-    index = np.arange(FIRST_TAPS, dtype=np.float64)
-    centered = index - (FIRST_TAPS - 1) / 2.0
-    full = np.sinc(centered) * np.kaiser(FIRST_TAPS, FIRST_BETA)
-    full /= full.sum(dtype=np.float64)
-    if not np.array_equal(full, full[::-1]):
-        # NumPy's construction is expected to be exactly symmetric here. If a
-        # future dependency changes last-bit evaluation, force the invariant
-        # before freezing rather than silently emitting asymmetric pairs.
-        full = 0.5 * (full + full[::-1])
-        full /= full.sum(dtype=np.float64)
-    return full
+    """Kaiser(beta)-windowed half-sample sinc, exactly normalized, rounded once."""
+    alpha = Fraction(FIRST_TAPS - 1, 2)
+    half: list[Fraction] = []
+    with mpmath.workdps(KAISER_DPS):
+        beta = mpmath.mpf(FIRST_BETA)
+        i0_beta = mpmath.besseli(0, beta)
+        for index in range(FIRST_TAPS // 2):
+            centered = Fraction(index, 1) - alpha  # exact half-integer
+            x = mpmath.mpf(centered.numerator) / centered.denominator
+            sinc = mpmath.sinpi(x) / (mpmath.pi * x)
+            ratio = x / (mpmath.mpf(alpha.numerator) / alpha.denominator)
+            window = mpmath.besseli(0, beta * mpmath.sqrt(1 - ratio * ratio)) / i0_beta
+            half.append(mpf_to_fraction(sinc * window))
+    exact = half + half[::-1]  # symmetric by construction
+    total = sum(exact, Fraction(0, 1))
+    return np.asarray([float(value / total) for value in exact], dtype=np.float64)
 
 
 def remez_half_coefficients(length: int, band_edge: float) -> np.ndarray:
-    coefficients = signal.remez(
-        length,
-        [0.0, band_edge],
-        [1.0],
-        fs=2.0,
-        grid_density=REMEZ_GRID_DENSITY,
-        maxiter=25,
-    ).astype(np.float64)
-    coefficients /= coefficients.sum(dtype=np.float64)
+    """Frozen double-double minimax taps, exactly normalized, rounded once.
+
+    band_edge is in the historical fs=2 convention (0.5 -> 0.25 cycles/sample).
+    """
+    design = json.loads(REMEZ_DESIGN.read_text(encoding="utf-8"))
+    edge_cycles = Fraction(band_edge) / 2
+    matches = [
+        stage for stage in design["stages"]
+        if stage["half_length"] == length
+        and Fraction(stage["band_edge_cycles_per_sample"]) == edge_cycles
+    ]
+    if len(matches) != 1 or len(matches[0]["taps"]) != length:
+        raise RuntimeError(f"no unique frozen Remez design for {length} taps, edge {band_edge}")
+    exact = [binary64_bits_to_fraction(hi) + binary64_bits_to_fraction(lo) for hi, lo in matches[0]["taps"]]
+    total = sum(exact, Fraction(0, 1))
+    coefficients = np.asarray([float(value / total) for value in exact], dtype=np.float64)
     # The even-length Type-II solution must be symmetric; make failure loud.
-    if np.max(np.abs(coefficients - coefficients[::-1])) > 2.0e-15:
+    if not np.array_equal(coefficients, coefficients[::-1]):
         raise RuntimeError("Remez half-delay coefficients lost symmetry")
     return coefficients
 
@@ -100,18 +143,49 @@ def stage_response(coefficients: np.ndarray) -> tuple[np.ndarray, int]:
     return response, length
 
 
-def compose(initial: np.ndarray, initial_delay: int, stages: list[np.ndarray]) -> tuple[np.ndarray, int]:
-    response = np.asarray(initial, dtype=np.float64)
+def dyadic_integers(values: np.ndarray) -> tuple[np.ndarray, int]:
+    """Binary64 values as integers over one common denominator 2**exponent (exact)."""
+    exact = [Fraction(float(value)) for value in values]
+    exponent = max(value.denominator.bit_length() - 1 for value in exact)
+    integers = np.empty(len(exact), dtype=object)
+    for index, value in enumerate(exact):
+        integers[index] = value.numerator << (exponent - (value.denominator.bit_length() - 1))
+    return integers, exponent
+
+
+def round_dyadic(integers: np.ndarray, exponent: int) -> np.ndarray:
+    # Python int / int true division is correctly rounded (round half to even,
+    # including subnormals), so each value is rounded exactly once.
+    denominator = 1 << exponent
+    return np.asarray([int(value) / denominator for value in integers], dtype=np.float64)
+
+
+def exact_compose(
+    initial: np.ndarray, initial_delay: int, stages: list[np.ndarray]
+) -> tuple[np.ndarray, int, int]:
+    """Exact composition: (integer response, power-of-two exponent, delay)."""
+    response, exponent = dyadic_integers(np.asarray(initial, dtype=np.float64))
     delay = initial_delay
     for coefficients in stages:
         stage, stage_delay = stage_response(coefficients)
-        upsampled = np.zeros(response.size * 2 - 1, dtype=np.float64)
+        kernel, kernel_exponent = dyadic_integers(stage)
+        upsampled = np.zeros(response.size * 2 - 1, dtype=object)
         upsampled[::2] = response
-        response = np.convolve(upsampled, stage)
+        convolved = np.zeros(upsampled.size + kernel.size - 1, dtype=object)
+        for shift, tap in enumerate(kernel):
+            if tap:
+                convolved[shift:shift + upsampled.size] += upsampled * tap
+        response = convolved
+        exponent += kernel_exponent
         delay = delay * 2 + stage_delay
-        while response.size > 1 and response[-1] == 0.0:
+        while response.size > 1 and response[-1] == 0:
             response = response[:-1]
-    return response, delay
+    return response, exponent, delay
+
+
+def compose(initial: np.ndarray, initial_delay: int, stages: list[np.ndarray]) -> tuple[np.ndarray, int]:
+    response, exponent, delay = exact_compose(initial, initial_delay, stages)
+    return round_dyadic(response, exponent), delay
 
 
 def tail_bank(tail: np.ndarray, delay: int) -> np.ndarray:
@@ -224,13 +298,19 @@ def node_tables(bank: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return a, b
 
 
-def full_response(first: np.ndarray, stages: list[np.ndarray]) -> tuple[np.ndarray, int]:
+def full_response(first: np.ndarray, stages: list[np.ndarray]) -> tuple[np.ndarray, int, float]:
+    """Correctly rounded full response, its delay, and its exact operator norm rounded once."""
     response = np.zeros(FIRST_TAPS * 2, dtype=np.float64)
     response[FIRST_TAPS] = 1.0
     response[1::2] = first
     while response.size > 1 and response[-1] == 0.0:
         response = response[:-1]
-    return compose(response, FIRST_TAPS, stages)
+    exact, exponent, delay = exact_compose(response, FIRST_TAPS, stages)
+    phase_l1 = max(
+        sum((abs(int(value)) for value in exact[phase::TARGET_FACTOR]), 0)
+        for phase in range(TARGET_FACTOR)
+    )
+    return round_dyadic(exact, exponent), delay, phase_l1 / (1 << exponent)
 
 
 def fnv1a64(values: np.ndarray) -> int:
@@ -394,19 +474,16 @@ def main() -> None:
         raise RuntimeError("HQ tail phase zero is not the exact left identity")
     node_a, node_b = node_tables(bank)
 
-    full, delay = full_response(first, stages)
+    full, delay, operator_linf = full_response(first, stages)
     if delay != EXPECTED_DELAY_SUBFRAMES:
         raise RuntimeError(f"unexpected full delay {delay}")
-    operator_linf = max(
-        np.abs(full[phase::TARGET_FACTOR]).sum(dtype=np.float64)
-        for phase in range(TARGET_FACTOR)
-    )
-    if abs(operator_linf - EXPECTED_OPERATOR_LINF) > 2.0e-12:
+    # Exact comparisons: the construction is bit-identical on every platform.
+    if operator_linf != EXPECTED_OPERATOR_LINF:
         raise RuntimeError(
             f"operator norm drifted: {operator_linf:.17g} vs {EXPECTED_OPERATOR_LINF:.17g}"
         )
     raw_root_a, _ = node_bound(bank, 0, TAIL_FACTOR)
-    if abs(raw_root_a - EXPECTED_ROOT_A) > 2.0e-12:
+    if raw_root_a != EXPECTED_ROOT_A:
         raise RuntimeError(
             f"root curvature drifted: {raw_root_a:.17g} vs {EXPECTED_ROOT_A:.17g}"
         )
@@ -415,7 +492,10 @@ def main() -> None:
         "construction": {
             "first_taps": FIRST_TAPS,
             "first_beta": FIRST_BETA,
-            "remez_grid_density": REMEZ_GRID_DENSITY,
+            "kaiser_mpmath_dps": KAISER_DPS,
+            "remez_design": REMEZ_DESIGN.name,
+            "remez_design_sha256": hashlib.sha256(REMEZ_DESIGN.read_bytes()).hexdigest(),
+            "composition": "exact dyadic, rounded once",
             "stage_half_lengths": list(STAGE_LENGTHS),
             "tail_factor": TAIL_FACTOR,
             "tail_offset_min": TAIL_OFFSET_MIN,

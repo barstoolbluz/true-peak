@@ -2058,8 +2058,8 @@ mod tests {
 
     #[test]
     fn generated_raw_constants_are_frozen_bits() {
-        assert_eq!(RAW_A_UPPER.to_bits(), 0x3ff0_2862_ce0a_81a1);
-        assert_eq!(RAW_B_UPPER.to_bits(), 0x3cce_9970_cbf1_2e12);
+        assert_eq!(RAW_A_UPPER.to_bits(), 0x3ff0_2862_ce0a_817f);
+        assert_eq!(RAW_B_UPPER.to_bits(), 0x3cb0_e1ad_dafb_5faa);
         assert_eq!(FAST_ACCEPT_RATIO_DOWN.to_bits(), 0x3ff0_04b7_e9b5_ce5c);
         assert!(20.0 * FAST_ACCEPT_RATIO_DOWN.log10() < 0.01);
     }

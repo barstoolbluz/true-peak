@@ -1,30 +1,30 @@
 {
   "A_raw": {
-    "denominator": "604462909807314587353088",
-    "maximizing_phase": 512,
-    "numerator": "610422825027803716233259",
-    "upper_bits": "0x3ff02862ce0a81a1",
-    "upper_decimal": 1.009859852645697,
-    "upper_hex": "0x1.02862ce0a81a1p+0"
-  },
-  "B_raw": {
-    "denominator": "1496577676626844588240573268701473812127674924007424",
-    "maximizing_phase": 941,
-    "numerator": "1271048408773046195388251475720324819",
-    "upper_bits": "0x3cce9970cbf12e12",
-    "upper_decimal": 8.493033329468595e-16,
-    "upper_hex": "0x1.e9970cbf12e12p-51"
-  },
-  "arithmetic": "exact integers over a common power-of-two denominator",
-  "coefficient_source_sha256": "7070c2e9abc255062dd30aaa516c0827d969d238759e14a61c5d1da94a67de9d",
-  "composite_denominator_exponent": 222,
-  "composite_l1": {
     "denominator": "1208925819614629174706176",
     "maximizing_phase": 512,
-    "numerator": "5652969090654936344428671",
-    "upper_bits": "0x4012b4404618d32d",
-    "upper_decimal": 4.676026435151283,
-    "upper_hex": "0x1.2b4404618d32dp+2"
+    "numerator": "1220845650055598305202107",
+    "upper_bits": "0x3ff02862ce0a817f",
+    "upper_decimal": 1.0098598526456894,
+    "upper_hex": "0x1.02862ce0a817fp+0"
+  },
+  "B_raw": {
+    "denominator": "748288838313422294120286634350736906063837462003712",
+    "maximizing_phase": 117,
+    "numerator": "175308132282236188770917441335996535",
+    "upper_bits": "0x3cb0e1addafb5faa",
+    "upper_decimal": 2.342786946780677e-16,
+    "upper_hex": "0x1.0e1addafb5faap-52"
+  },
+  "arithmetic": "exact integers over a common power-of-two denominator",
+  "coefficient_source_sha256": "da8631691a885fd6ee50c6d1576967766b9a30063b4db7070eabc65e52dd9b03",
+  "composite_denominator_exponent": 221,
+  "composite_l1": {
+    "denominator": "151115727451828646838272",
+    "maximizing_phase": 512,
+    "numerator": "706621136331866792569743",
+    "upper_bits": "0x4012b4404618d32b",
+    "upper_decimal": 4.6760264351512815,
+    "upper_hex": "0x1.2b4404618d32bp+2"
   },
   "format": 1,
   "identity": "y[n,p] = (1-t+a[p])*x[n] + (t+b[p])*x[n+1] + sum_j Q[p,j]*Delta2(x)[n+j]",

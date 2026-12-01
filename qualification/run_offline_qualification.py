@@ -5,9 +5,13 @@ This is intentionally not a release qualifier: Cargo tests, shipping-codegen
 regressions, and commissioning benchmarks remain operator owned. The runner
 makes the source-only numerical derivations reproducible and idempotent.
 
-NumPy/SciPy filter regeneration is compared numerically rather than bit-for-bit
-because conforming BLAS/LAPACK implementations may differ in the last few
-binary64 bits. Integer/rational/source-derived artifacts remain exact.
+The HQ1024 construction is platform independent (frozen double-double Remez
+stages, mpmath Kaiser stage, exact composition rounded once), so its
+regenerated Rust tables and JSON report must be byte-identical to the checked-in
+files. Diagnostics that still use NumPy floating arithmetic (the legacy64 parts
+of the certified-search report) are compared numerically, because conforming
+BLAS/LAPACK implementations may differ in the last few binary64 bits.
+Integer/rational/source-derived artifacts remain exact.
 """
 from __future__ import annotations
 
@@ -16,11 +20,7 @@ import subprocess
 import sys
 import tempfile
 
-from portable_compare import (
-    require_hq_json_portable,
-    require_hq_rust_portable,
-    require_json_numeric_close,
-)
+from portable_compare import require_json_numeric_close
 
 
 def run(*args: object) -> None:
@@ -70,25 +70,11 @@ def main() -> int:
             "--json-output",
             generated_json,
         )
-        rust_deltas = require_hq_rust_portable(
-            generated_rust,
-            CRATE_ROOT / "src" / "hq1024_coefficients.rs",
-        )
-        print(
-            "portable-close: src/hq1024_coefficients.rs "
-            f"(max coefficient |delta|={max(v for k, v in rust_deltas.items() if 'MEASURED' not in k):.3e})",
-            flush=True,
-        )
-        json_deltas = require_hq_json_portable(
+        # Exact: the HQ1024 construction has no platform-dependent arithmetic.
+        require_identical(generated_rust, CRATE_ROOT / "src" / "hq1024_coefficients.rs")
+        require_identical(
             generated_json,
             QUALIFICATION / "hq1024_candidate_coefficients.json",
-            generated_rust,
-            CRATE_ROOT / "src" / "hq1024_coefficients.rs",
-        )
-        print(
-            "portable-close: qualification/hq1024_candidate_coefficients.json "
-            f"(max derived |delta|={max(json_deltas.values(), default=0.0):.3e})",
-            flush=True,
         )
 
         run(

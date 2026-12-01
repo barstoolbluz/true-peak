@@ -4105,9 +4105,9 @@ mod tests {
         assert_eq!((hq.factor, hq.offset_min, hq.offset_max), (512, -16, 17));
         assert_eq!(HQ1024_DELAY_SUBFRAMES, 795_354);
         assert_eq!(HQ1024_TAIL_DELAY_SUBFRAMES, 8_922);
-        assert!((HQ1024_MEASURED_OPERATOR_LINF - 4.676_026_435_151_282).abs() < 5.0e-15);
+        assert!((HQ1024_MEASURED_OPERATOR_LINF - 4.676_026_435_151_281).abs() < 5.0e-15);
         assert!((legacy.node_a_upper[1] - 0.385_054_359_363).abs() < 2.0e-12);
-        assert!((hq.node_a_upper[1] - 0.329_422_342_667).abs() < 2.0e-12);
+        assert!((hq.node_a_upper[1] - 0.329_422_368_272_8).abs() < 2.0e-12);
         assert_eq!(legacy.coefficient(0, 0), 1.0);
         assert_eq!(hq.coefficient(0, 0), 1.0);
         assert_eq!(legacy.nonzero_counts[0], 1);

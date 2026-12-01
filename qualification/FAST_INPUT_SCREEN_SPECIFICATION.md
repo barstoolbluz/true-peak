@@ -178,18 +178,20 @@ The resulting runtime constants are:
 
 ```rust
 // Private generated metadata; use bits, not retyped decimal approximations.
-const RAW_A_UPPER: f64 = f64::from_bits(0x3ff02862ce0a81a1);
-const RAW_B_UPPER: f64 = f64::from_bits(0x3cce9970cbf12e12);
+const RAW_A_UPPER: f64 = f64::from_bits(0x3ff02862ce0a817f);
+const RAW_B_UPPER: f64 = f64::from_bits(0x3cb0e1addafb5faa);
 ```
 
 Their decimal values are approximately:
 
 ```text
-A_raw = 1.009859852645697
-B_raw = 8.493033329468595e-16
+A_raw = 1.0098598526456894
+B_raw = 2.342786946780677e-16
 ```
 
-The largest `A` occurs at native phase 512; the largest affine-defect bound occurs at phase 941. The independently composed maximum L1 gain is enclosed by 4.676026435151283, consistent with the public conservative norm 4.68.
+The largest `A` occurs at native phase 512; the largest affine-defect bound occurs at phase 117. The independently composed maximum L1 gain is enclosed by 4.6760264351512815, consistent with the public conservative norm 4.68.
+
+These values are for the portable HQ1024 construction (coefficient source SHA-256 `da8631691a885fd6ee50c6d1576967766b9a30063b4db7070eabc65e52dd9b03`; see `../../HQ1024-PORTABLE-CORRECTIVE.md`). Section 14 records the evidence produced for the earlier SciPy-derived tables (`7070c2e9…`), whose constants were `0x3ff02862ce0a81a1` and `0x3cce9970cbf12e12`.
 
 The derivation checks 1,025 rows, including the right endpoint. See `evidence/raw_screen_metadata.json` for exact rational numerators, denominators, bit patterns, support ranges, and the coefficient-source hash. Do not copy constants from the preliminary floating-point experiment or regenerate the frozen waveform itself.
 
