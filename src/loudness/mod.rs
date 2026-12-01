@@ -43,6 +43,7 @@ const MAX_CHANNELS: usize = 64;
 
 /// The two supported loudness behaviors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub enum LoudnessProfile {
     /// Current standards-oriented profile: full-resolution PCM, explicit roles,
     /// rational 100 ms clocks, conditioned K-weighting, and the documented
@@ -76,6 +77,7 @@ impl LoudnessMetricDemand {
 
 /// Metrics actually present in owned sufficient statistics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub enum LoudnessMetricCoverage {
     IntegratedOnly,
     IntegratedAndRange,
@@ -139,6 +141,7 @@ pub fn production_loudness_simd_backend_for_qualification(channels: usize) -> Lo
 
 /// Loudness role of one decoded channel, in decoded channel order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub enum ChannelRole {
     Mono,
     Left,
@@ -167,6 +170,7 @@ impl ChannelRole {
 /// Typed integrated-loudness outcome.  Non-finite legacy presentation is kept
 /// outside this API so operationally different unavailable cases remain visible.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub enum IntegratedLoudness {
     Finite {
         lufs: f64,
@@ -197,6 +201,7 @@ impl IntegratedLoudness {
 /// Typed LRA outcome.  A finite singleton distribution is `0 LU`; no eligible
 /// observations is represented separately.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub enum LoudnessRange {
     /// Range was intentionally omitted because no declared consumer requested
     /// it. This is distinct from a requested range with no eligible windows.
@@ -230,6 +235,7 @@ impl LoudnessRange {
 
 /// Final per-track loudness result.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub struct LoudnessSummary {
     pub sample_rate_hz: u32,
     pub roles: Vec<ChannelRole>,
@@ -248,6 +254,7 @@ pub struct LoudnessSummary {
 /// The energy arrays are intentionally private.  They are exact retained block
 /// observations, not a public persistence format.
 #[derive(Debug)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub struct LoudnessStatistics {
     profile: LoudnessProfile,
     metric_coverage: LoudnessMetricCoverage,
@@ -293,6 +300,7 @@ impl LoudnessStatistics {
 
 /// Result of consuming a meter.
 #[derive(Debug)]
+#[cfg_attr(feature = "persistence", derive(serde::Serialize, serde::Deserialize))]
 pub struct LoudnessMeasurement {
     pub summary: LoudnessSummary,
     pub statistics: LoudnessStatistics,

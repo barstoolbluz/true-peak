@@ -7,6 +7,8 @@ description = "Streaming true-peak measurement for decoded PCM audio"
 license = "GPL-2.0-or-later"
 
 [features]
+# Opt-in, versioned application cache serialization. No DSP changes.
+persistence = ["dep:serde"]
 # Native AArch64 NEON K-weighting, on by default. It gives the same results
 # as the scalar path, is compiled only on AArch64 and selects NEON at run time.
 default = ["experimental-loudness-neon"]
@@ -16,6 +18,7 @@ experimental-loudness-neon = []
 fast-stage-timing = []
 
 [dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
 num-complex = "=0.4.6"
 
 # Preserve the release-codegen shape used for standalone extraction/builds.
